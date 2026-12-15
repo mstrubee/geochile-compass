@@ -69,7 +69,7 @@ Deno.serve(async (req) => {
     for (const d of destinos) {
       try {
         const res = await fetch(
-          "https://api.openrouteservice.org/v2/directions/driving-car/json",
+          "https://api.heigit.org/openrouteservice/v2/directions/driving-car/json",
           {
             method: "POST",
             headers: { Authorization: apiKey, "Content-Type": "application/json" },

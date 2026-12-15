@@ -98,7 +98,7 @@ Deno.serve(async (req) => {
     }
 
     const ranges = minutes.map((m) => Math.round(m * 60)); // seconds
-    const url = `https://api.openrouteservice.org/v2/isochrones/${body.mode}`;
+    const url = `https://api.heigit.org/openrouteservice/v2/isochrones/${body.mode}`;
 
     const orsBody = JSON.stringify({
       locations: [[body.lng, body.lat]],
