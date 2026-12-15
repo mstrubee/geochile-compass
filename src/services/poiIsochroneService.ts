@@ -1,5 +1,6 @@
 import type { Feature, MultiPolygon, Polygon } from "geojson";
 import { supabase } from "@/integrations/supabase/client";
+import { edgeFunctionErrorMessage } from "@/services/isochroneService";
 
 /**
  * Isócronas persistidas por local.
@@ -135,7 +136,7 @@ export const requestIsochrone = async (
   const { data, error } = await supabase.functions.invoke("isochrone", {
     body: { mode, lat, lng, minutes: [minutes] },
   });
-  if (error) throw error;
+  if (error) throw new Error(await edgeFunctionErrorMessage(error));
   const fc = data as {
     features?: Array<Feature<Polygon | MultiPolygon, { value: number }>>;
   };
