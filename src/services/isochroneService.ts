@@ -13,13 +13,34 @@ export interface IsochroneRequest {
  * supabase-js solo da «Edge Function returned a non-2xx status code» ante un error HTTP: el motivo real viene en el
  * cuerpo de la respuesta (`error.context`). Lo extrae para mostrarlo (cuota agotada, sin permiso, ORS caído…).
  */
+/** Traduce el rechazo de OpenRouteService (status + cuerpo) a algo accionable, conservando el texto original de ORS. */
+function orsFailureMessage(status?: number, details?: string): string {
+  let orsMsg = "";
+  try {
+    const d = JSON.parse(details ?? "") as { error?: { message?: string; code?: number } | string };
+    orsMsg = typeof d.error === "string" ? d.error : d.error?.message ?? "";
+  } catch {
+    orsMsg = (details ?? "").slice(0, 200);
+  }
+  const hint =
+    status === 401 || status === 403 ? "ORS rechazó la API key (inválida, vencida o sin permiso)"
+    : status === 404 ? "ORS no encontró una vía cercana al punto (¿está lejos de una calle?)"
+    : status === 400 ? "ORS rechazó los parámetros (¿minutos fuera del límite del plan?)"
+    : status && status >= 500 ? "ORS no responde"
+    : "ORS rechazó la consulta";
+  return `${hint}${status ? ` [ORS ${status}]` : ""}${orsMsg ? `: ${orsMsg}` : ""}`;
+}
+
 export async function edgeFunctionErrorMessage(error: unknown): Promise<string> {
   const fallback = error instanceof Error ? error.message : String(error);
   const res = (error as { context?: unknown } | null)?.context;
   if (!(res instanceof Response)) return fallback;
   try {
-    const body = (await res.clone().json()) as { error?: string; details?: string; used?: number; limit?: number };
+    const body = (await res.clone().json()) as {
+      error?: string; details?: string; status?: number; used?: number; limit?: number;
+    };
     const code = body?.error;
+    if (code === "ORS request failed") return `${orsFailureMessage(body.status, body.details)} (HTTP ${res.status})`;
     if (!code) return `${fallback} (HTTP ${res.status})`;
     const hint: Record<string, string> = {
       unauthorized: "sesión no válida, vuelve a iniciar sesión",
