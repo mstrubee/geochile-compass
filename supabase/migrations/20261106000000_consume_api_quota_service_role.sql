@@ -1,0 +1,14 @@
+-- =============================================================================
+-- consume_api_quota: EXECUTE explícito para service_role.
+-- =============================================================================
+-- Síntoma: «No se pudo calcular: Edge Function returned a non-2xx status code» al generar una isócrona.
+-- Causa probable: la edge function `isochrone` descuenta la cuota 'ors' con service_role (serviceQuotaDeps), pero
+-- 20261015130000_api_quota.sql hizo `revoke all … from public, anon, authenticated` y solo concedió EXECUTE a
+-- anon/authenticated; service_role nunca recibió un grant propio. Desde el 2026-10-30 Supabase ya no concede
+-- permisos automáticos, así que la llamada falla con «permission denied», consumeQuota devuelve
+-- 503 quota_unavailable y la función falla cerrado sin llamar a ORS.
+--
+-- Solo agrega un GRANT (idempotente); no cambia la función ni sus otros permisos. La guarda interna de la función
+-- sigue impidiendo que anon/authenticated consuman la cuota 'ors'. Rollback: supabase/rollbacks/.
+-- =============================================================================
+grant execute on function public.consume_api_quota(text, integer) to service_role;
